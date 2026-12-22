@@ -34,24 +34,43 @@
       height: 100dvh;
       object-fit: cover;
       object-position: center;
-      display: block;
       background: #4A3044;
     }
 
-    .bg-video::-webkit-media-controls,
-    .bg-video::-webkit-media-controls-panel,
-    .bg-video::-webkit-media-controls-play-button,
-    .bg-video::-webkit-media-controls-start-playback-button {
-      display: none !important;
-      -webkit-appearance: none;
-      opacity: 0;
+    .bg-video--desktop {
+      display: block;
+    }
+
+    .bg-video--mobile {
+      display: none;
+    }
+
+    @media (orientation: portrait), (max-width: 767px) {
+      .bg-video--desktop {
+        display: none;
+      }
+      .bg-video--mobile {
+        display: block;
+      }
     }
   </style>
 </head>
 <body>
   <video
-    id="video"
-    class="bg-video"
+    class="bg-video bg-video--desktop"
+    src="desktop.mp4"
+    autoplay
+    muted
+    loop
+    playsinline
+    webkit-playsinline
+    preload="auto"
+    disablepictureinpicture
+  ></video>
+
+  <video
+    class="bg-video bg-video--mobile"
+    src="mobile.mp4"
     autoplay
     muted
     loop
@@ -63,89 +82,32 @@
 
   <script>
     (function () {
-      var video = document.getElementById('video');
-      var mq = window.matchMedia('(orientation: portrait), (max-width: 767px)');
-
-      var SOURCES = {
-        desktop: 'desktop.mp4',
-        mobile: 'mobile.mp4'
-      };
-
-      var currentSrc = '';
-
-      function enforceSilentAutoplayAttrs() {
-        video.muted = true;
-        video.defaultMuted = true;
-        video.playsInline = true;
-        video.loop = true;
-        video.autoplay = true;
-        video.controls = false;
-        video.setAttribute('muted', '');
-        video.setAttribute('playsinline', '');
-        video.setAttribute('webkit-playsinline', '');
-      }
-
-      function tryPlay() {
-        enforceSilentAutoplayAttrs();
-        var playPromise = video.play();
-        if (playPromise && typeof playPromise.catch === 'function') {
-          playPromise.catch(function () {});
+      function playVisible() {
+        var videos = document.querySelectorAll('.bg-video');
+        for (var i = 0; i < videos.length; i++) {
+          var v = videos[i];
+          var visible = window.getComputedStyle(v).display !== 'none';
+          v.muted = true;
+          v.defaultMuted = true;
+          v.playsInline = true;
+          if (visible) {
+            if (v.paused) {
+              var p = v.play();
+              if (p && typeof p.catch === 'function') p.catch(function () {});
+            }
+          } else if (!v.paused) {
+            v.pause();
+          }
         }
       }
 
-      function applySource(isMobile) {
-        var nextSrc = isMobile ? SOURCES.mobile : SOURCES.desktop;
-        if (currentSrc === nextSrc) return;
-        currentSrc = nextSrc;
-
-        enforceSilentAutoplayAttrs();
-        video.innerHTML = '';
-
-        var source = document.createElement('source');
-        source.src = nextSrc;
-        source.type = 'video/mp4';
-        video.appendChild(source);
-
-        video.load();
-        tryPlay();
-      }
-
-      video.addEventListener('loadedmetadata', tryPlay);
-      video.addEventListener('loadeddata', tryPlay);
-      video.addEventListener('canplay', tryPlay);
-
-      applySource(mq.matches);
-
-      if (typeof mq.addEventListener === 'function') {
-        mq.addEventListener('change', function (e) {
-          applySource(e.matches);
-        });
-      } else if (typeof mq.addListener === 'function') {
-        mq.addListener(function (e) {
-          applySource(e.matches);
-        });
-      }
-
+      playVisible();
+      window.addEventListener('resize', playVisible);
       document.addEventListener('visibilitychange', function () {
-        if (!document.hidden && video.paused) {
-          tryPlay();
-        }
+        if (!document.hidden) playVisible();
       });
-
-      window.addEventListener('pageshow', function () {
-        if (video.paused) {
-          tryPlay();
-        }
-      });
-
-      // Запасной запуск по первому касанию/клику (если на iPhone включён режим энергосбережения)
-      function unlockPlayback() {
-        if (video.paused) {
-          tryPlay();
-        }
-      }
-      document.addEventListener('touchstart', unlockPlayback, { passive: true });
-      document.addEventListener('click', unlockPlayback, { passive: true });
+      document.addEventListener('touchstart', playVisible, { passive: true });
+      document.addEventListener('click', playVisible, { passive: true });
     })();
   </script>
 </body>
