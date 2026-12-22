@@ -65,7 +65,7 @@
   <div class="stage">
     <video
       class="bg-video bg-video--desktop"
-      poster="desktop-poster.jpg"
+      poster="desktop-poster.jpg?v=4"
       autoplay
       muted
       loop
@@ -74,12 +74,12 @@
       preload="auto"
       disablepictureinpicture
     >
-      <source src="desktop.mp4?v=3" type="video/mp4">
+      <source src="desktop.mp4?v=4" type="video/mp4">
     </video>
 
     <video
       class="bg-video bg-video--mobile"
-      poster="mobile-poster.jpg"
+      poster="mobile-poster.jpg?v=4"
       autoplay
       muted
       loop
@@ -88,8 +88,8 @@
       preload="auto"
       disablepictureinpicture
     >
-      <source src="mobile.webm?v=3" type="video/webm">
-      <source src="mobile.mp4?v=3" type="video/mp4">
+      <source src="mobile.webm?v=4" type="video/webm">
+      <source src="mobile.mp4?v=4" type="video/mp4">
     </video>
   </div>
 
@@ -114,13 +114,21 @@
         }
       }
 
+      document.querySelectorAll('.bg-video').forEach(function (v) {
+        v.addEventListener('loadedmetadata', playVisible);
+        v.addEventListener('loadeddata', playVisible);
+        v.addEventListener('canplay', playVisible);
+      });
+
       playVisible();
+      window.addEventListener('DOMContentLoaded', playVisible);
       window.addEventListener('load', playVisible);
       window.addEventListener('resize', playVisible);
       document.addEventListener('visibilitychange', function () {
         if (!document.hidden) playVisible();
       });
       document.addEventListener('touchstart', playVisible, { passive: true });
+      document.addEventListener('pointerdown', playVisible, { passive: true });
       document.addEventListener('click', playVisible, { passive: true });
     })();
   </script>
